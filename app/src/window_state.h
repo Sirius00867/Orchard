@@ -118,6 +118,8 @@ private:
     bool m_idle{false};
     bool m_unfocused{false};
     bool m_backgroundIdle{false};
+    // Idle or unfocused, ignoring keepBackgroundAnimating; drives the artwork pause.
+    bool m_inBackground{false};
     // Minimized, hidden or unexposed; ignores focus and the occlusion heuristic.
     bool m_hidden{false};
     bool m_pauseArtworkInBackground{true};
