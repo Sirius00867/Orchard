@@ -345,10 +345,23 @@ internal class DetailController(
             .onFailure { graph.postWarning(it.message ?: "Could not create playlist.") }
     }
 
+    // Repeated taps while a request is pending would each add the song again.
+    private val addsInFlight = mutableSetOf<Pair<String, String>>()
+
     fun addTrackToPlaylist(playlistId: String, track: Track) = scope.launch {
+        val key = playlistId to track.id
+        if (!addsInFlight.add(key)) return@launch
+        try {
+            addTrack(playlistId, track)
+        } finally {
+            addsInFlight.remove(key)
+        }
+    }
+
+    private suspend fun addTrack(playlistId: String, track: Track) {
         if (isLocalPlaylistId(playlistId)) {
             graph.localLibrary.addToPlaylist(playlistId, track.id)
-            return@launch
+            return
         }
         if (isAppleMusicId(playlistId)) {
             runCatching { withContext(Dispatchers.IO) { graph.appleLibrary.addToPlaylist(playlistId, track) } }
@@ -357,7 +370,7 @@ internal class DetailController(
                     mutableDetail.value = LoadState.Content(open.copy(tracks = open.tracks + track))
                 }
                 .onFailure { graph.postWarning(it.message ?: "Could not add the song to the Apple Music playlist.") }
-            return@launch
+            return
         }
         val likedMusic = PlaylistActions.isLikedMusicPlaylist(playlistId)
         runCatching {

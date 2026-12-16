@@ -109,7 +109,11 @@ internal class AppleLibraryRepository(
         return id
     }
 
+    /** Apple appends without checking, so the playlist is read first and a repeat is refused. */
     suspend fun addToPlaylist(playlistId: String, track: Track) {
+        if (catalog.detail(playlistId).tracks.any { it.isSameSongAs(track) }) {
+            throw IllegalStateException("This song is already in that playlist.")
+        }
         catalog.addToPlaylist(playlistId, track)
         // Lets the picker mark the song as added; the grid counts come from the next refresh.
         edit { snapshot ->
